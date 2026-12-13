@@ -136,6 +136,21 @@ def test_expiry_archives_and_invalidates_edit_revision(services):
     assert s.memory.retrieve(event())
 
 
+def test_private_echo_ignores_expired_memory_but_guards_active_memory(services):
+    s = services
+    secret = "这个私人记录足够长以供精确检查"
+    row = approve(s, candidate(s, secret, expires_at=s.test_time[0] + 60))
+    other_scope = event(user="45678").scope
+
+    assert s.memory.private_echo(f"回复：{secret}", other_scope)
+    assert not s.memory.private_echo(f"回复：{secret}", event().scope)
+
+    s.test_time[0] += 61
+    assert not s.memory.private_echo(f"回复：{secret}", other_scope)
+    archived = s.memory.listing()["items"][0]
+    assert archived["id"] == row["id"] and archived["status"] == "archived"
+
+
 def test_edit_conflicts_dedup_and_delete_are_atomic(services):
     s = services
     first = candidate(s, "第一条")

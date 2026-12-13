@@ -320,9 +320,13 @@ class MemoryEngine:
     def private_echo(self, text, scope=None):
         """Additional literal disclosure guard; semantic paraphrases still require model privacy rules."""
         normalized = "".join(unicodedata.normalize("NFKC", text).casefold().split())
+        now = self.clock()
         with self.db.connect() as db:
             rows = db.execute(
-                "SELECT bot_id,user_id,group_id,content FROM memories WHERE long_term_allowed=1 AND status='approved'"
+                """SELECT bot_id,user_id,group_id,content FROM memories
+                WHERE long_term_allowed=1 AND status='approved'
+                AND (expires_at IS NULL OR expires_at>?)""",
+                (now,),
             ).fetchall()
         for row in rows:
             source = (
