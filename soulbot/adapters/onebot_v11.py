@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import hashlib
+import math
 import re
 import secrets
 from urllib.parse import urlsplit
@@ -18,9 +19,100 @@ from nonebot.adapters.onebot.v11 import (
 
 from soulbot.adapters.qzone import probe_qzone
 from soulbot.app import create_web_app
-from soulbot.core.events import ChatEvent, IncomingImage
+from soulbot.core.events import ChatEvent, IncomingImage, IncomingVideo
 from soulbot.services.audio_service import MAX_AUDIO_BYTES, AudioPayload
 from soulbot.services.media_service import ImagePayload, MediaError
+
+MAX_GROUP_HISTORY_COUNT = 100
+GROUP_HISTORY_TIMEOUT_SECONDS = 15
+MAX_GROUP_HISTORY_MESSAGE_TEXT = 4000
+_QQ_ID_PATTERN = re.compile(r"[1-9][0-9]{4,19}")
+_CQ_SEGMENT_PATTERN = re.compile(r"\[CQ:([a-zA-Z0-9_-]+)(?:,[^\]]*)?\]")
+
+
+class GroupHistoryError(RuntimeError):
+    """The OneBot adapter could not return a valid group history page."""
+
+
+def _history_text(message):
+    if isinstance(message, str):
+        # Some adapters return CQ-coded strings instead of segment arrays. Keep the
+        # visible text while discarding every CQ parameter (including file paths).
+        def replace_cq(match):
+            kind = match.group(1).lower()
+            labels = {"image": "[图片]", "video": "[视频]", "record": "[语音]"}
+            return labels.get(kind, "")
+
+        bounded = message[: MAX_GROUP_HISTORY_MESSAGE_TEXT * 4]
+        return _CQ_SEGMENT_PATTERN.sub(replace_cq, bounded).replace("\x00", "")[
+            :MAX_GROUP_HISTORY_MESSAGE_TEXT
+        ]
+    if not isinstance(message, list):
+        return ""
+
+    parts = []
+    remaining = MAX_GROUP_HISTORY_MESSAGE_TEXT
+    labels = {
+        "image": "[图片]",
+        "video": "[视频]",
+        "record": "[语音]",
+        "file": "[文件]",
+        "face": "[表情]",
+        "forward": "[合并转发]",
+    }
+    for segment in message[:100]:
+        if not isinstance(segment, dict):
+            continue
+        kind = segment.get("type")
+        data = segment.get("data")
+        if kind == "text" and isinstance(data, dict) and isinstance(data.get("text"), str):
+            value = data["text"][:remaining]
+        elif kind == "at" and isinstance(data, dict):
+            target = data.get("qq")
+            valid_target = isinstance(target, str) and _QQ_ID_PATTERN.fullmatch(target)
+            value = f"@{target}" if target == "all" or valid_target else "@某人"
+        else:
+            value = labels.get(kind, "") if isinstance(kind, str) else ""
+        value = value.replace("\x00", "")
+        if value and remaining > 0:
+            value = value[:remaining]
+            parts.append(value)
+            remaining -= len(value)
+        if remaining <= 0:
+            break
+    return "".join(parts)
+
+
+def _sanitize_history_message(message):
+    if not isinstance(message, dict):
+        return None
+    sender = message.get("sender")
+    nickname = sender.get("nickname") if isinstance(sender, dict) else ""
+    if not isinstance(nickname, str):
+        nickname = ""
+    user_id = message.get("user_id")
+    message_id = message.get("message_id")
+    timestamp = message.get("time")
+
+    def identifier(value, limit):
+        if isinstance(value, str):
+            return value[:limit]
+        if type(value) is int and value.bit_length() <= limit * 4:
+            return str(value)[:limit]
+        return ""
+
+    valid_timestamp = False
+    if type(timestamp) is int:
+        valid_timestamp = 0 < timestamp < 1_000_000_000_000
+    elif type(timestamp) is float:
+        valid_timestamp = math.isfinite(timestamp) and 0 < timestamp < 1_000_000_000_000
+    return {
+        "message_id": identifier(message_id, 40),
+        "user_id": identifier(user_id, 20),
+        "time": timestamp if valid_timestamp else None,
+        "sender_name": nickname[:100].replace("\x00", ""),
+        "text": _history_text(message.get("message")),
+    }
 
 
 def normalize(event: MessageEvent, known_bot_ids=()):
@@ -42,6 +134,12 @@ def normalize(event: MessageEvent, known_bot_ids=()):
         group_id=str(event.group_id) if isinstance(event, GroupMessageEvent) else None,
         directed=event.is_tome() or bot_id in mentions,
         reply_target=reply,
+        reply_user_id=str(event.reply.sender.user_id)[:20] if reply != "none" else "",
+        reply_user_name=(
+            str(getattr(event.reply.sender, "card", "") or event.reply.sender.nickname or "")[:100]
+            if reply != "none" else ""
+        ),
+        reply_text=event.reply.message.extract_plain_text().strip()[:1000] if event.reply else "",
         mentions_other=any(value not in {bot_id, "all", ""} for value in mentions),
         mentioned_users=tuple(
             dict.fromkeys(
@@ -61,6 +159,13 @@ def normalize(event: MessageEvent, known_bot_ids=()):
                 url=str(segment.data.get("url") or "")[:8193],
             )
             for segment in [part for part in event.original_message if part.type == "image"][:5]
+        ),
+        videos=tuple(
+            IncomingVideo(
+                file_id=str(segment.data.get("file_id") or segment.data.get("file") or "")[:240],
+                url=str(segment.data.get("url") or "")[:8193],
+            )
+            for segment in [part for part in event.original_message if part.type == "video"][:1]
         ),
         record_file=str(recordings[0].data.get("file", "")) if len(recordings) == 1 else None,
     )
@@ -107,6 +212,45 @@ class NoneBotTransport:
                 "get_group_member_list", group_id=int(group_id)
             )
 
+    async def group_history(self, event, count=50):
+        """Read a bounded, sanitized page of group messages for trusted plugins."""
+        if (
+            not isinstance(event, ChatEvent)
+            or not isinstance(event.group_id, str)
+            or not _QQ_ID_PATTERN.fullmatch(event.group_id)
+            or not isinstance(event.bot_id, str)
+            or not _QQ_ID_PATTERN.fullmatch(event.bot_id)
+        ):
+            raise GroupHistoryError("群历史读取只允许有效的 OneBot 群消息事件")
+        if type(count) is not int or not 1 <= count <= MAX_GROUP_HISTORY_COUNT:
+            raise ValueError(f"群历史条数必须是 1 到 {MAX_GROUP_HISTORY_COUNT} 之间的整数")
+        try:
+            async with asyncio.timeout(GROUP_HISTORY_TIMEOUT_SECONDS):
+                result = await nonebot.get_bot(event.bot_id).call_api(
+                    "get_group_msg_history",
+                    group_id=int(event.group_id),
+                    message_seq=0,
+                    count=count,
+                )
+        except TimeoutError:
+            raise GroupHistoryError("读取群历史超时") from None
+        except Exception:
+            raise GroupHistoryError(
+                "NapCat 未能读取群历史，请检查 get_group_msg_history 支持情况"
+            ) from None
+
+        messages = result.get("messages") if isinstance(result, dict) else result
+        if isinstance(result, dict) and messages is None:
+            data = result.get("data")
+            messages = data.get("messages") if isinstance(data, dict) else None
+        if not isinstance(messages, list):
+            raise GroupHistoryError("OneBot 返回了不受支持的群历史格式")
+        return [
+            safe
+            for item in messages[:count]
+            if (safe := _sanitize_history_message(item)) is not None
+        ]
+
     async def fetch_record(self, event):
         # Current NapCat emits an opaque UUID. Never send arbitrary URLs/paths to it.
         if not event.record_file or not re.fullmatch(
@@ -149,6 +293,61 @@ class NoneBotTransport:
             raise
         except Exception:
             raise MediaError("NapCat 未能刷新图片链接，请重新发送图片") from None
+
+    async def fetch_video(self, event, reference, *, max_bytes=32 * 1024 * 1024):
+        """Fetch one current-message video through a trusted QQ URL, never a local path."""
+        from urllib.parse import urlsplit
+
+        import httpx
+
+        value = reference.url
+        if not value and re.fullmatch(r"[a-zA-Z0-9_{}.-]{1,240}", reference.file_id):
+            try:
+                result = await asyncio.wait_for(
+                    nonebot.get_bot(event.bot_id).call_api("get_file", file=reference.file_id),
+                    8,
+                )
+                value = result.get("url", "") if isinstance(result, dict) else ""
+            except Exception:
+                value = ""
+        try:
+            parsed = urlsplit(value)
+            host = (parsed.hostname or "").lower()
+            trusted = (
+                parsed.scheme == "https"
+                and not parsed.username
+                and not parsed.password
+                and not parsed.fragment
+                and parsed.port in {None, 443}
+                and (
+                    host == "multimedia.nt.qq.com.cn"
+                    or host == "vweixinf.tc.qq.com"
+                    or host == "qpic.cn"
+                    or host.endswith(".qpic.cn")
+                )
+            )
+        except ValueError:
+            trusted = False
+        if not trusted:
+            raise MediaError("视频来源不是受支持的 QQ HTTPS 媒体链接，已拒绝读取")
+        try:
+            async with asyncio.timeout(15):
+                async with httpx.AsyncClient(
+                    timeout=10, follow_redirects=False, trust_env=False
+                ) as client:
+                    async with client.stream("GET", value) as response:
+                        if response.status_code != 200:
+                            raise MediaError("QQ 视频链接已过期或下载失败")
+                        content = bytearray()
+                        async for chunk in response.aiter_bytes():
+                            content.extend(chunk)
+                            if len(content) > max_bytes:
+                                raise MediaError("视频超过32MB读取限制")
+            if not content:
+                raise MediaError("视频文件为空")
+            return bytes(content)
+        except (httpx.HTTPError, TimeoutError):
+            raise MediaError("QQ 视频下载超时或网络中断") from None
 
     @staticmethod
     def connected():

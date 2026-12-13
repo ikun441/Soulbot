@@ -11,6 +11,16 @@ from pydantic import Field, field_validator, model_validator
 from soulbot.services.config_service import Model
 
 PLUGIN_ID = r"^[a-z][a-z0-9_]{0,39}$"
+PLUGIN_CAPABILITIES = (
+    "memory",
+    "search",
+    "prompt_context",
+    "group_history",
+    "text_generation",
+    "render",
+    "emoji",
+    "media",
+)
 MAX_FILE = 2 * 1024 * 1024
 MAX_PACKAGE = 10 * 1024 * 1024
 
@@ -112,8 +122,20 @@ class Parameter(Model):
 class Manifest(Model):
     api_version: Literal[1]
     define: Definition
+    capabilities: list[Literal[
+        "memory", "search", "prompt_context", "group_history", "text_generation",
+        "render", "emoji", "media",
+    ]] = Field(default_factory=list, max_length=8)
+    requires: list[str] = Field(default_factory=list, max_length=10)
     parameters: dict[str, Parameter] = Field(default_factory=dict, max_length=50)
     config: dict[str, Any] = Field(default_factory=dict, max_length=50)
+
+    @field_validator("requires", mode="before")
+    @classmethod
+    def strict_requires(cls, value):
+        if type(value) is not list or any(type(item) is not str for item in value):
+            raise ValueError("插件依赖必须是插件ID列表")
+        return value
 
     @field_validator("api_version", mode="before")
     @classmethod
@@ -127,8 +149,11 @@ class Manifest(Model):
         if (
             any(not re.fullmatch(PLUGIN_ID, k) for k in self.parameters)
             or not self.config.keys() <= self.parameters.keys()
+            or len(set(self.capabilities)) != len(self.capabilities)
+            or any(not re.fullmatch(PLUGIN_ID, item) for item in self.requires)
+            or len(set(self.requires)) != len(self.requires)
         ):
-            raise ValueError("插件参数名称无效或没有声明")
+            raise ValueError("插件参数、能力或依赖声明无效")
         for name, value in self.config.items():
             field = self.parameters[name]
             if field.secret:
@@ -147,12 +172,28 @@ class CatalogEntry(Definition):
     id: str = Field(pattern=PLUGIN_ID)
     path: str = Field(max_length=120)
     files: dict[str, str] = Field(min_length=4, max_length=100)
+    capabilities: list[Literal[
+        "memory", "search", "prompt_context", "group_history", "text_generation",
+        "render", "emoji", "media",
+    ]] = Field(default_factory=list, max_length=8)
+    requires: list[str] = Field(default_factory=list, max_length=10)
+
+    @field_validator("requires", mode="before")
+    @classmethod
+    def strict_requires(cls, value):
+        if type(value) is not list or any(type(item) is not str for item in value):
+            raise ValueError("市场插件依赖必须是插件ID列表")
+        return value
 
     @model_validator(mode="after")
     def package(self):
         if (
             self.path != "plugins/" + self.id
             or not {"config.yaml", "plugin.py", "README.md", "LICENSE"} <= self.files.keys()
+            or self.id in self.requires
+            or len(set(self.capabilities)) != len(self.capabilities)
+            or any(not re.fullmatch(PLUGIN_ID, item) for item in self.requires)
+            or len(set(self.requires)) != len(self.requires)
         ):
             raise ValueError("插件目录或必需文件无效")
         for name, digest in self.files.items():

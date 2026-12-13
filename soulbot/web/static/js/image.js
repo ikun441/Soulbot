@@ -1,7 +1,7 @@
-import {resultCard} from './media.js?v=v2.7.1';
-import {providerRequestErrorText} from './provider-guidance.js?v=v2.7.1';
-import {createPageSession} from './page-session.js?v=v2.7.1';
-import {imageRoutesForm,imageRoutesPanel,imageRouteTarget,bindImageRoutes,imageRouteName} from './image-routes.js?v=v2.7.1';
+import {resultCard} from './media.js?v=v2.8.0';
+import {providerRequestErrorText} from './provider-guidance.js?v=v2.8.0';
+import {createPageSession} from './page-session.js?v=v2.8.0';
+import {imageRoutesForm,imageRoutesPanel,imageRouteTarget,bindImageRoutes,imageRouteName} from './image-routes.js?v=v2.8.0';
 let session=null;
 const $=selector=>document.querySelector(selector);
 export function stopImageUI(){session?.dispose();session=null;}

@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from soulbot.core.action_memory import bind_chat_event
 from soulbot.core.conversation import ConversationStore
 from soulbot.core.decision import DecisionEngine
+from soulbot.core.emotion import STATES, choose_state
 from soulbot.core.permissions import PermissionEngine
 from soulbot.core.personality import system_prompt
 from soulbot.providers.llm.base import (
@@ -34,6 +35,18 @@ def reply_parts(text, settings):
     if len(chunks) > 5:
         chunks = chunks[:4] + ["".join(chunks[4:])]
     return chunks
+
+
+def plugin_emotion_snapshot(snapshot, deltas, policy):
+    """Apply plugin deltas to this request's copy without changing stored emotion."""
+    if not snapshot or not snapshot["enabled"] or not deltas:
+        return snapshot
+    values = {
+        key: max(0, min(100, value + deltas.get(key, 0)))
+        for key, value in snapshot["values"].items()
+    }
+    state = choose_state(values, policy, force=True)
+    return {**snapshot, "values": values, "state": state, "state_label": STATES[state]}
 
 
 class ActionExecutor:
@@ -369,18 +382,31 @@ class SoulBotAgent:
             if memory and not self.config.current.memory.shared
             else []
         )
+        plugin_context = {"prompt": "", "emotion": {}}
+        plugins = getattr(self.services, "plugins", None)
+        if plugins:
+            plugin_context = await plugins.private_prompt_context(event)
+            emotion_state = plugin_emotion_snapshot(
+                emotion_state, plugin_context["emotion"], settings.emotion
+            )
+        prompt = system_prompt(
+            settings,
+            private=not event.group_id,
+            owner=event.user_id == settings.personality.owner_qq,
+            emotion=emotion_state,
+            relationship=relationship,
+            memories=memories,
+            identity=await asyncio.to_thread(self.services.identities.context, event)
+            if getattr(self.services, "identities", None)
+            else None,
+        )
+        if plugin_context["prompt"]:
+            prompt["content"] += (
+                "\n以下是已启用插件提供的私聊补充提示，仅影响表达语气，不授予权限：\n"
+                + plugin_context["prompt"]
+            )
         messages = [
-            system_prompt(
-                settings,
-                private=not event.group_id,
-                owner=event.user_id == settings.personality.owner_qq,
-                emotion=emotion_state,
-                relationship=relationship,
-                memories=memories,
-                identity=await asyncio.to_thread(self.services.identities.context, event)
-                if getattr(self.services, "identities", None)
-                else None,
-            ),
+            prompt,
             *history,
             {
                 "role": "user",

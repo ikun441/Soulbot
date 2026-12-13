@@ -1,4 +1,4 @@
-import {createPageSession} from './page-session.js?v=v2.7.1';
+import {createPageSession} from './page-session.js?v=v2.8.0';
 
 let session=null;
 const $=selector=>document.querySelector(selector);

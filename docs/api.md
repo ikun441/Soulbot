@@ -354,3 +354,23 @@ SQLite v24重建media_attempts的能力约束，纳入image_generation并保留�
 - 工具结果转交为用户消息中的 `type=tool_result` 数据，包含服务端call_id、名称、对应参数及内容，明确标为数据而非授权；同一工具多个请求也可对应到各自参数。模型无法指定调用ID、伪造审批或绕过ToolRegistry。原有每任务4轮/5次限制和权限复核继续执行；普通聊天JSON不触发工具。
 - 兼容工具流式请求会缓冲至结束，验证后只显示最终文字，错误和取消不输出半截协议或执行不完整提案。`invalid_tool_call` 保留实际用量/可能费用；`invalid_tool_history` 在发出请求前拒绝。上下文和无真实用量时的预留包含完整协议。
 - JSON模式是SoulBot自身的文本协议适配，不是原生能力或通用遵循保证。现有Chat Completions传输字段参照[DeepSeek官方接口说明](https://api-docs.deepseek.com/api/create-chat-completion/)，不硬编码模型列表。
+
+
+## v2.8.0 插件宿主 SDK
+
+以下为 Python 插件 API，而非新增公开 HTTP 路径。每次调用核对 manifest 能力、插件启用/代码摘要、ToolContext 当前 scope 与会话访问权限。
+
+| 方法 | 能力 | 约束 |
+| --- | --- | --- |
+| memory_search(context, query='', limit=10) | memory | 查询最多 200 字，limit 1—20，复用宿主已审核全局记忆策略 |
+| memory_remember(context, content, kind='person', importance=3, confidence=0.8, expires_in_days=365) | memory | 内容 1—1000 字，候选是否生效由宿主审核策略决定 |
+| group_history(context, count=50) | group_history | 当前群、1—100 条、OneBot 扩展 get_group_msg_history；无本地缓存回退 |
+| generate_text(context, prompt, system='', max_chars=6000) | text_generation | 输入 24000/system 4000 字以内，输出 1—12000 字；不启用工具或隐式记忆 |
+| render_card(context, card, archive_category=None, speaker=None) | render；归档另需 emoji | note/quote/list/markdown 固定模板，返回 media 引用；speaker 仅语录模板支持 auto/current/reply |
+| public_search(context, query, limit=5) | search | 查询 1—200 字，limit 1—10，使用配置的搜索服务 |
+| browse_media(context, platform, query='', limit=3) | search | douyin/bilibili，query 最多 120 字，limit 1—5，返回公开链接与摘要 |
+| inspect_media(context, source='', question='请描述图片和视频画面中可见的内容。') | media | 显式 source 优先，否则当前消息附件；source 最多 2048 字、问题最多 500 字，需已配置 vision |
+
+render_card 的 speaker 由当前 OneBot 事件选取身份，auto 优先回复目标，否则当前发言人。头像只从固定 QQ 公共头像服务读取并验证，Pillow 合成后保存与归档；返回 speaker.included 与失败降级说明。不接受模型传入任意头像 URL 或文件路径。生成与归档不代表 QQ 已发送。
+
+api.prompt_context(async_handler, timeout=0.25, max_length=300) 需声明 prompt_context，仅受控私聊请求使用。回调返回有界提示和情感增量。配置及生命周期、依赖恢复规则详见插件仓库开发规范。

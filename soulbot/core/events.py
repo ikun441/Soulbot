@@ -8,6 +8,12 @@ class IncomingImage:
 
 
 @dataclass(frozen=True)
+class IncomingVideo:
+    file_id: str = ""
+    url: str = ""
+
+
+@dataclass(frozen=True)
 class ChatEvent:
     bot_id: str
     user_id: str
@@ -25,6 +31,10 @@ class ChatEvent:
     group_card: str = ""
     group_name: str = ""
     images: tuple[IncomingImage, ...] = ()
+    videos: tuple[IncomingVideo, ...] = ()
+    reply_user_id: str = ""
+    reply_user_name: str = ""
+    reply_text: str = ""
 
     @property
     def scope(self):

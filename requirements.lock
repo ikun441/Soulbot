@@ -74,3 +74,4 @@ protobuf==7.36.2
 tokenizers==0.23.3
 tqdm==4.70.1
 truststore==0.10.5
+yt-dlp==2026.12.12

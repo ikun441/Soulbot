@@ -1,6 +1,6 @@
-import {voiceRoutesForm,voiceRoutesPanel,voiceRouteTarget,bindVoiceRoutes,voiceRouteName} from './voice-routes.js?v=v2.7.1';
-import {providerRequestErrorText, providerStatusText} from './provider-guidance.js?v=v2.7.1';
-import {createPageSession} from './page-session.js?v=v2.7.1';
+import {voiceRoutesForm,voiceRoutesPanel,voiceRouteTarget,bindVoiceRoutes,voiceRouteName} from './voice-routes.js?v=v2.8.0';
+import {providerRequestErrorText, providerStatusText} from './provider-guidance.js?v=v2.8.0';
+import {createPageSession} from './page-session.js?v=v2.8.0';
 let session=null;
 const $=selector=>document.querySelector(selector);
 export function stopSpeechUI(){session?.dispose();session=null;}
