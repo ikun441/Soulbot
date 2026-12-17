@@ -47,3 +47,9 @@ body[data-motion=false] *,body[data-motion=false] *:before,body[data-motion=fals
 body[data-motion=false]::view-transition-old(soulbot-page),body[data-motion=false]::view-transition-new(soulbot-page){animation:none!important}
 @media(hover:none){body[data-motion=true] .metric:hover{transform:none;box-shadow:var(--shadow)}}
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+body[data-motion=true] .nav-group>summary{transition:color 180ms ease,background 180ms ease}
+body[data-motion=true] .nav-group>summary:hover{background:#fff7;border-radius:10px;color:#8c3e6c}
+body[data-motion=true] .nav-group-links{animation:nav-group-in 240ms var(--motion-ease) both}
+@keyframes nav-group-in{from{opacity:.45;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.nav-group-links{animation:none!important}}

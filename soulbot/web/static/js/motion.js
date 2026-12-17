@@ -54,16 +54,20 @@ export function moveNav(nav) {
   nav.querySelector(".nav-marker")?.remove();
   const active = nav.querySelector('[aria-current="page"]');
   if (!active) {lastNavRect = null; return;}
+  const activeGroup = active.closest('.nav-group');
+  if (activeGroup && !activeGroup.open) {lastNavRect = null; return;}
+  const navRect = nav.getBoundingClientRect();
   const rect = active.getBoundingClientRect();
+  const current = {left: rect.left - navRect.left + nav.scrollLeft, top: rect.top - navRect.top + nav.scrollTop, width: rect.width, height: rect.height};
   const marker = document.createElement('span');
   marker.className = 'nav-marker';marker.setAttribute('aria-hidden','true');
-  Object.assign(marker.style, {width:rect.width+'px',height:rect.height+'px',left:(active.offsetLeft)+'px',top:(active.offsetTop)+'px'});
+  Object.assign(marker.style, {width:current.width+'px',height:current.height+'px',left:current.left+'px',top:current.top+'px'});
   nav.prepend(marker);
   if (lastNavRect) play(marker, [
-    {transform:`translate(${lastNavRect.left-rect.left}px, ${lastNavRect.top-rect.top}px) scale(${lastNavRect.width/rect.width},${lastNavRect.height/rect.height})`},
+    {transform:`translate(${lastNavRect.left-current.left}px, ${lastNavRect.top-current.top}px) scale(${lastNavRect.width/current.width},${lastNavRect.height/current.height})`},
     {transform:'translate(0,0) scale(1,1)'}
   ], {duration:420});
-  lastNavRect = rect;
+  lastNavRect = current;
 }
 
 export function toast(element, show, complete = () => {}) {

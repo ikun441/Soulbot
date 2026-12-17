@@ -33,6 +33,13 @@ const paths = {
 const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.heart}"/></svg>`;
 paths.behavior=paths.shield; paths.usage=paths.clock;paths.emoji=paths.heart;paths.meme=paths.model;paths.tools=paths.shield;paths.account=paths.shield;paths.cards=paths.setup;paths.emotion=paths.heart;paths.relationships=paths.personality;
 const nav = [['dashboard','空间概览'],['setup','初次相遇','引导'],['qq','QQ 连接'],['model','AI 模型'],['personality','人格设定'],['emotion','全局情绪'],['relationships','好感与关系'],['memory','长期记忆'],['proactive','主动联系与调度'],['diary','本地日记'],['qzone','QQ 空间'],['behavior','聊天与权限'],['emoji','Emoji 表情库'],['meme','表情包工坊'],['cards','卡片工坊'],['tts','语音工坊'],['asr','语音识别'],['image','图片生成'],['search','搜索与探索'],['plugins','插件市场'],['settings','设置'],['system','系统与备份'],['tools','工具权限'],['usage','Token 与费用'],['appearance','外观与壁纸'],['account','登录账号'],['logs','操作记录'],['version','关于 SoulBot']];
+const navGroups = [
+ {label:'开始',items:['dashboard','setup']},
+ {label:'陪伴',items:['qq','model','personality','emotion','relationships','memory','proactive','diary','qzone']},
+ {label:'创作',items:['behavior','emoji','meme','cards','tts','asr','image','search']},
+ {label:'管理',items:['plugins','settings','system','tools','usage','appearance','account','logs','version']}
+];
+const navDesktop = matchMedia('(min-width: 761px)');
 const steps = ['欢迎','管理员','连接 QQ','AI 模型','人格','多模态','行为权限','检查完成'];
 let savedLLMBase='', B, C, S, health, step = 0, page = '', noticeTimer, dirty = false, restartToken = false;
 let chatController=null, webHistory=[];
@@ -116,10 +123,25 @@ function applyAppearance() {
  } else {wallpaper.replaceChildren();delete wallpaper.dataset.url;}
 }
 function updateNav() {
- $('#navigation').innerHTML = nav.map(([id,label,tip]) => `<a class="nav-link ${page === id ? 'active' : ''}" href="#${id}" ${page===id ? 'aria-current="page"' : ''}>${icon(id)}<span>${label}</span>${tip ? `<span class="nav-tip">${tip}</span>` : ''}</a>`).join('');
+ $('#navigation').innerHTML = navGroups.map(group => {
+  const hasActive = group.items.includes(page);
+  const open = !navDesktop.matches || hasActive;
+  const links = group.items.map(id => {
+   const entry = nav.find(item => item[0] === id) || [id,id];
+   const [,label,tip] = entry;
+   return `<a class="nav-link ${page === id ? 'active' : ''}" href="#${id}" ${page===id ? 'aria-current="page"' : ''}>${icon(id)}<span>${label}</span>${tip ? `<span class="nav-tip">${tip}</span>` : ''}</a>`;
+  }).join('');
+  return `<details class="nav-group ${hasActive ? 'has-active' : ''}" ${open ? 'open' : ''}><summary>${group.label}<span class="nav-group-count">${group.items.length}</span></summary><div class="nav-group-links">${links}</div></details>`;
+ }).join('');
+ const navigation = $('#navigation');
+ navigation.querySelectorAll('.nav-group').forEach(group => group.addEventListener('toggle', () => {
+  if (group.classList.contains('has-active') && !group.open) {group.open = true; return;}
+  requestAnimationFrame(() => moveNav(navigation));
+ }));
  $('#breadcrumb').textContent = nav.find(x => x[0] === page)?.[1] || '欢迎';
- $('#logout').hidden = !B?.authenticated; moveNav($('#navigation'));
+ $('#logout').hidden = !B?.authenticated; moveNav(navigation);
 }
+navDesktop.addEventListener?.('change', updateNav);
 function mount(html) {
  stopPluginsUI();stopSettingsUI();stopMediaUI();stopSpeechUI();stopASRUI();stopImageUI();stopSocialUI();stopMemoryUI();stopProactiveUI();stopDiaryUI();stopQZoneUI();stopCompletionUI();
  chatController?.abort();chatController=null;
