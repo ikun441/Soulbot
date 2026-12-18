@@ -3,7 +3,7 @@ export function bindQuickActions(ctx){
  const {openDialog,closeDialog,send,api,guarded,esc,confirmAction,health}=ctx;
  const cards={
   version:{title:'版本与运行',description:'查看已发布版本、系统状态和升级说明。',links:[['version','版本记录'],['system','备份与恢复']]},
-  qq:{title:'QQ 连接',description:health.qq_connected?'上次检查：QQ 已连接。可再次读取真实平台状态。':'上次检查：QQ 未连接。先检查 NapCat 登录和接收地址。',links:[['qq','连接设置']],action:'qq'},
+  qq:{title:'QQ 连接',description:health.qq_connected?'上次检查：QQ 已连接。可再次读取真实平台状态。':'上次检查：QQ 未连接。先检查接入端登录和 OneBot V11 接收地址。',links:[['qq','连接设置']],action:'qq'},
   usage:{title:'Token 与费用',description:'查看实际调用、未知费用和预警记录。预算只预警，不暂停调用。',links:[['usage','查看调用与预警'],['behavior','修改预警阈值']]},
   settings:{title:'行动与权限',description:'行动前局部和全局记忆检索、后台整理和工具权限分别控制。',links:[['settings','打开设置'],['tools','工具权限'],['proactive','主动任务']]},
   memory:{title:'记忆依据',description:'审核记忆候选、查看作用域，或调整默认行动前检索。',links:[['memory','记忆管理'],['settings','检索与整理设置']],action:'memory'},

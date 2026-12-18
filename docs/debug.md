@@ -7,7 +7,7 @@
 | 启动失败 | Python 3.11–3.13、目录权限、网络与终端错误；所有依赖在 .venv，勿全局 sudo 安装 |
 | WebUI 打不开 | 终端仍运行，URL 用 http，端口以启动输出为准；用 lsof/netstat 查看占用，勿直接杀死其他服务 |
 | 提示实例已运行 | 同一个 SOULBOT_HOME 只允许运行一个进程，先停止旧实例 |
-| QQ 未连接 | NapCat 扫码在线、反向 WS 客户端启用、地址方向正确、端口和 Token 一致；更改后重启 SoulBot |
+| QQ 未连接 | 接入端扫码在线、OneBot V11 反向 WS 插件已启用、地址方向正确、端口和 Token 一致；更改后重启 SoulBot |
 | 已连接但无回复 | 检查私聊/群策略、群名单、@/唤醒词、静音、冷却、QQ 权限、模型服务余额与连接；SoulBot 预算仅预警，去重消息不会重发 |
 | 模型失败 | Base URL、实际模型 ID、Key、声明能力；401/403 查权限，429 查限额，超时/网络异常先查用量，避免反复计费 |
 | 日记为空 | 开启并保存，至少达到每会话 min_events 条平台确认事件；管理命令/试聊不计入；可刷新当天预览，不能凭空补写历史 |
@@ -69,7 +69,8 @@ ZIP 文件名单和 SHA-256 校验受控，禁止路径穿越、重复路径、�
 
 | 组件 | 已核实契约 / 历史真实验证 | 仍须按实际环境复验 |
 | --- | --- | --- |
-| NoneBot2 / OneBot V11 | 原生初始化、反向连接、get_status、文字发送回执 | 本轮私聊/群 @ 及媒体结果见发布报告，用户收到需独立确认 |
+| NoneBot2 / OneBot V11 核心 | 原生初始化、反向连接、get_status、文字发送回执 | LLBot（LuckyLilliaBot）通过官方 `@luckylillia-dev/plugin-onebot11` 提供 OneBot V11；基础文本事件/收发需在目标平台验证，媒体与扩展另行验收 |
+| NapCat 专属扩展 | NapCat 4.18.38 的 QQ 空间 `send_qzone_msg`、入站图片/录音读取契约和历史真实验证 | LLBot 未通过 SoulBot 对应扩展验证；群历史 `get_group_msg_history` 也不是 OneBot V11 核心标准 |
 | NapCat QQ 空间 | 仅 v4.18.38 原生 send_qzone_msg，content/images/ugc_right，只有有效 tid 才确认成功 | 其他版本不伪报支持；好友/公开受众实发须遵守 72 小时/7 天限额 |
 | meme-generator | 固定 0.1.14，真实安装 2869 素材、295 模板、JPEG/GIF、崩溃恢复；/meme/version 健康接口 | 独立服务端口、当前素材与 QQ 媒体端到端 |
 | 额外模板 | contrib、meme_emoji、tudou 三仓库固定提交/哈希，历史组合 857 模板实际加载 | 上游更新需重新核验提交与许可，不能随意执行安装脚本 |
@@ -78,7 +79,7 @@ ZIP 文件名单和 SHA-256 校验受控，禁止路径穿越、重复路径、�
 | LLM / 生图 | DeepSeek 普通/流式及空间草稿有真实验证；生图有契约测试 | 云端生图需有效凭据，不能用假结果代替 |
 | Search | 官方 SearXNG GET /search，q/format=json，结构与错误契约测试 | 用户配置可用实例后真实搜索；公共实例可能禁用 JSON |
 
-官方依据：[NoneBot 接入](https://onebot.adapters.nonebot.dev/docs/guide/setup/)、[NapCat 安装](https://napneko.github.io/guide/napcat)、[NapCat 4.18.38 空间源码](https://github.com/NapNeko/NapCatQQ/blob/v4.18.38/packages/napcat-onebot/action/extends/SendQzoneMsg.ts)、[meme-generator](https://github.com/MemeCrafters/meme-generator)、[SearXNG Search API](https://docs.searxng.org/dev/search_api.html)。扩展哈希在 `scripts/meme-sources.json`，许可证随下载的第三方仓库保留；不将它们的代码、运行缓存或私人素材提交到 SoulBot。
+官方依据：[NoneBot 接入](https://onebot.adapters.nonebot.dev/docs/guide/setup/)、[LLBot NoneBot2 接入指南](https://luckylillia.com/guide/install_nonebot)、[LLBot 发布页](https://github.com/LuckyLilliaDev/LuckyLilliaBot/releases)、[NapCat 安装](https://napneko.github.io/guide/napcat)、[NapCat 4.18.38 空间源码](https://github.com/NapNeko/NapCatQQ/blob/v4.18.38/packages/napcat-onebot/action/extends/SendQzoneMsg.ts)、[meme-generator](https://github.com/MemeCrafters/meme-generator)、[SearXNG Search API](https://docs.searxng.org/dev/search_api.html)。NapCat 上游状态与替代实现版本请以官方仓库/发布页为准；LLBot 的 OneBot 插件独立安装。扩展哈希在 `scripts/meme-sources.json`，许可证随下载的第三方仓库保留；不将它们的代码、运行缓存或私人素材提交到 SoulBot。
 
 ## 开发验收与发布
 

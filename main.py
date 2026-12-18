@@ -28,7 +28,7 @@ def main():
         host = "127.0.0.1" if settings.web.host == "0.0.0.0" else settings.web.host
         print(f"SoulBot {VERSION} · 周期日记、搜索与稳定部署", flush=True)
         print(f"WebUI：http://{host}:{settings.web.port}  |  Ctrl+C 停止", flush=True)
-        print("人格与情绪属于程序模拟。配置模型和 NapCat 后即可进行文本聊天。", flush=True)
+        print("人格与情绪属于程序模拟。配置模型和兼容 OneBot V11 的 QQ 接入端后即可进行文本聊天。", flush=True)
         server.run()
     except KeyboardInterrupt:
         print("SoulBot 已停止。")

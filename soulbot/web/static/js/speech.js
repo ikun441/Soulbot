@@ -26,7 +26,7 @@ export async function speechPage(ctx){
    const result=await api('/api/tts/synthesize',{method:'POST',body:JSON.stringify({text,provider_id:$('#tts-target').value}),signal});
    if(!lifecycle.active())return;
    state.textContent=`${voiceRouteName(result.provider_id)} · ${result.format.toUpperCase()} · ${result.sample_rate} Hz · ${result.channels} 声道 · ${result.duration.toFixed(2)} 秒 · 保留 24 小时`;
-   output.innerHTML=`<audio controls preload="metadata" src="${esc(result.url)}" aria-label="AI 合成语音试听"></audio><div class="actions"><a class="button outline" href="${esc(result.url)}" download="soulbot-voice.${esc(result.format)}">下载音频</a><button class="button quiet" id="speech-send">发送给主人 QQ</button></div><p class="row-detail">发送时先发送“AI 合成语音”提示，再单独发送语音。需要 NapCat 支持当前音频转换。</p>`;
+   output.innerHTML=`<audio controls preload="metadata" src="${esc(result.url)}" aria-label="AI 合成语音试听"></audio><div class="actions"><a class="button outline" href="${esc(result.url)}" download="soulbot-voice.${esc(result.format)}">下载音频</a><button class="button quiet" id="speech-send">发送给主人 QQ</button></div><p class="row-detail">发送时先发送“AI 合成语音”提示，再单独发送语音。需要接入端支持 OneBot V11 语音发送与音频转换；切换平台后请先实测。</p>`;
    $('#speech-send').onclick=()=>confirmAction('将这段 AI 语音发送给主人？','会向已配置的主人 QQ 发送提示和语音两条消息，每分钟最多测试一次。',async()=>{const value=await send('/api/audio/send-test','POST',{confirm:true,audio_id:result.id});notice(value.message);});
   }catch(error){if(lifecycle.active()){state.textContent=error.name==='AbortError'?'已停止等待。请求可能已到达服务商，请先核对费用页。':providerRequestErrorText(error);if(error.name!=='AbortError')throw error;}}
   finally{if(lifecycle.active())cancel.disabled=true;await refreshDiagnostic();}

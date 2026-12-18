@@ -28,16 +28,20 @@ Linux/macOS 在“终端”粘贴以上命令；如提示无执行权限，运�
 
 ## 连接 QQ 与模型
 
-1. 按 [NapCat 官方指南](https://napneko.github.io/guide/napcat) 安装并启动 NapCat，扫码登录机器人 QQ；SoulBot 不替代 QQ 客户端。
-2. SoulBot 的“QQ 连接”选择**反向 WebSocket**，设置主人 QQ，启用 QQ 并保存。
-3. 在 NapCat 网络设置添加 **WebSocket 客户端**，填入 SoulBot 页面显示的接收地址，默认 `ws://127.0.0.1:2526/onebot/v11/ws`。
-4. 同机且仅监听回环地址时双方 Token 可留空；远程访问或监听 `0.0.0.0` 时双方必须配置相同 Token。
-5. QQ/监听/接收路径修改后，停止并重启 SoulBot。检查 QQ 状态，再用页面的测试发送或向机器人私聊、群聊 @ 测试。
+新部署可优先评估 [LLBot（LuckyLilliaBot，原 LLOneBot）](https://luckylillia.com/)。截至 2026-12-18，其官方文档仍提供 OneBot V11 接入指南，GitHub 最新发布页显示 v9.0.13（2026-12-09）。LLBot 需要额外安装官方 `@luckylillia-dev/plugin-onebot11`；请按[官方 NoneBot2 接入指南](https://luckylillia.com/guide/install_nonebot)完成插件安装与反向 WS 配置。NapCat 的 GitHub 仓库地址仍可访问，但上游已清空主要内容、留下结束说明并移除 Releases；已有实例的协议基础收发仍可继续使用。新部署建议评估仍在发布的 LLBot。
+
+1. 安装并启动 LLBot，扫码登录机器人 QQ，然后安装并启用 `@luckylillia-dev/plugin-onebot11`。SoulBot 不替代 QQ 客户端。
+2. 在 OneBot11 插件中设置**反向 WebSocket**，把 SoulBot“QQ 连接”页面显示的接收地址填入插件，默认 `ws://127.0.0.1:2526/onebot/v11/ws`。
+3. SoulBot 选择**反向 WebSocket**，设置主人 QQ，启用 QQ 并保存。双方配置相同 Token；同机且仅监听回环地址时可同时留空。
+4. 若跨机器连接，使用 SoulBot 可访问的 IP 或反代域名；远程访问或监听 `0.0.0.0` 时必须配置相同 Token，并确保代理转发 WebSocket Upgrade。
+5. QQ、监听地址、接收路径或 Token 修改后，停止并重启 SoulBot。检查 QQ 状态，再用页面的测试发送或向机器人私聊、群聊 @ 测试。
 6. 在“AI 模型”填入服务商的 Base URL、Key 和模型 ID，保存并运行真实连接测试。模型列表从服务商读取，费用价格未知时显示“未知”。
+
+兼容范围需按功能区分：私聊/群聊基础事件与文字收发走 OneBot V11；名录读取、图片/语音/视频读取及媒体转换要在实际接入端逐项验证。群历史 `get_group_msg_history` 属于扩展接口。QQ 空间发布依赖 `send_qzone_msg`，当前只核验过 NapCat 4.18.38；LLBot 不提供已验证的 SoulBot 空间发布兼容。SoulBot 的连接状态为真连接检查，不能代表扩展功能全部可用。
 
 需要机器人画图或发表情时，在“AI 模型”点击“验证并启用工具调用”，确认模型返回真实函数调用后再开启能力。测试会计入预算。生图页选择本地 ComfyUI、填写回环地址和已安装的 checkpoint，读取实际模型后保存；AI 只填写画面描述，工作流和参数由管理员控制。超过两句的 QQ 文字默认每两句发送一段，可在聊天行为设置中调整。
 
-连接方向：`QQ → NapCat → OneBot V11 → SoulBot`。NapCat WebUI 端口、NapCat 正向 WS 服务端口、SoulBot 接收端口是不同概念，请按页面说明填写。
+连接方向：`QQ → LLBot / 其他 OneBot V11 实现 → OneBot V11 → SoulBot`。接入端的管理页面端口、正向 WS 服务端口、SoulBot 接收端口是不同概念，请按页面说明填写。
 
 ## 能力与管理入口
 

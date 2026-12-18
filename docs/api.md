@@ -1,5 +1,9 @@
 # API 与配置
 
+## QQ 接入兼容范围
+
+SoulBot 通过 NoneBot2 接收和发送 OneBot V11 消息。LLBot（LuckyLilliaBot，原 LLOneBot）需另装官方 @luckylillia-dev/plugin-onebot11，详见[官方接入指南](https://luckylillia.com/guide/install_nonebot)。基础文本收发需在目标平台验证；群历史 get_group_msg_history 是扩展接口，图片/语音/视频读取依赖接入端 API 语义。QQ 空间发布使用 NapCat 专有 send_qzone_msg，目前只核验 NapCat 4.18.38，不代表 LLBot 或其他实现兼容。
+
 ## 认证与调用
 
 除 bootstrap、首次创建账户和登录外，管理 API 均需有效 Cookie `soulbot_session`。写请求携带 `X-Soulbot-Request: 1`，浏览器 Origin 与 Host 一致。JSON 请求使用 `Content-Type: application/json`，上传用 multipart/form-data。

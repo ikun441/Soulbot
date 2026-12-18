@@ -634,14 +634,14 @@ def create_web_app(root: Path, services=None):
         if s.config.current.qq.connection == "reverse":
             return {
                 "ok": False,
-                "message": "尚未收到 NapCat 反向连接。请在 NapCat 的 WS 客户端启用下方接收地址；保存监听端口或 QQ 设置后需重启 SoulBot。",
+                "message": "尚未收到 OneBot V11 反向连接。请在接入端的 WS 客户端启用下方接收地址；保存监听端口或 QQ 设置后需重启 SoulBot。",
                 "receiver_url": s.config.current.qq.receiver_url(s.config.current.web),
                 "restart_required": restart_required(),
             }
         target = s.config.current.qq.test_url
         if urlsplit(target).hostname not in {"127.0.0.1", "localhost", "::1"}:
             raise HTTPException(
-                422, "独立协议探测仅支持本机地址；远程 NapCat 可通过已连接的适配器检测"
+                422, "独立协议探测仅支持本机地址；远程 OneBot V11 服务端可通过已连接的适配器检测"
             )
         nonce = secrets.token_hex(8)
         token = s.secrets.get("onebot_access_token")
@@ -658,14 +658,14 @@ def create_web_app(root: Path, services=None):
                             ok = result.get("status") == "ok" and result.get("retcode") == 0
                             return {
                                 "ok": ok,
-                                "message": "OneBot get_status 已成功响应；是否已登录 QQ 请检查 NapCat 状态"
+                                "message": "OneBot get_status 已成功响应；是否已登录 QQ 请检查接入端状态"
                                 if ok
-                                else "OneBot 返回失败状态，请检查 NapCat 登录与 Token",
+                                else "OneBot 返回失败状态，请检查接入端登录与 Token",
                             }
         except (OSError, TimeoutError, ValueError, WebSocketException):
             return {
                 "ok": False,
-                "message": "未能收到有效 OneBot 响应。请启动 NapCat 并检查端口和 Token；若此地址是反向接收端，应在 NapCat 中填写 SoulBot 的接收地址。",
+                "message": "未能收到有效 OneBot 响应。请启动 OneBot V11 接入端并检查端口和 Token；若此地址是反向接收端，应在接入端填写 SoulBot 的接收地址。",
             }
         return {"ok": False, "message": "连接已建立，但未收到匹配的 OneBot get_status 回执"}
 
