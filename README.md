@@ -6,6 +6,23 @@
 
 可配置人格、模拟情绪、好感度、长期记忆、自主社交与多模态 QQ 机器人。粉色渐变毛玻璃界面支持图片、GIF 和视频壁纸。人格与情绪属于软件模拟，不代表真实意识或主观情感。
 
+<!-- project-film:start -->
+
+## 90 秒项目短片
+
+<a href=".github/media/promo.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/media/poster.png">
+    <img src=".github/media/preview.gif" alt="SoulBot · 90 秒项目短片" width="960">
+  </picture>
+</a>
+
+[观看完整短片](.github/media/promo.mp4) · [静态封面](.github/media/poster.png) · [中文字幕](.github/media/captions.vtt) · [可编辑源码](.github/media/promo-source.zip)
+
+90 秒 · 1080p · 原创配乐。功能动效采用已标注的示例数据，具体能力与限制以本文档为准。
+
+<!-- project-film:end -->
+
 ## 启动
 
 准备 Python **3.11–3.13**（推荐 3.11）和可访问外部服务的网络，下载项目：

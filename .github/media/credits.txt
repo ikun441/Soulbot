@@ -1,0 +1,6 @@
+Project film for Soulbot
+Duration 90 seconds, 1920 × 1080, 24 fps.
+Original motion design and procedural electronic score. No sampled recordings.
+Feature demonstrations and sample data are labeled on screen. Existing interface screenshots are credited in promo-source.zip.
+Project facts reviewed from source commit 834803a7393444c5c8706713b1869f37b4035492.
+Project status and limits remain as described in the original README.
